@@ -3,7 +3,7 @@ import { Product, Category, SpecialOffer, BusinessSettings } from '../types';
 import { INITIAL_PRODUCTS, INITIAL_CATEGORIES, INITIAL_OFFERS, INITIAL_SETTINGS, BRAND_ASSETS } from '../data/initialData';
 
 const STORAGE_KEYS = {
-  PRODUCTS: 'shah_sweets_products_v4',
+  PRODUCTS: 'shah_sweets_products_v5',
   CATEGORIES: 'shah_sweets_categories_v1',
   OFFERS: 'shah_sweets_offers_v1',
   SETTINGS: 'shah_sweets_settings_v1',
@@ -164,15 +164,28 @@ const mergeCategoriesWithDefaults = (existingList: Category[], canonicalList: Ca
 };
 
 export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const isCakeOrPastryProduct = (p: { category?: string; name?: string }): boolean => {
+    const cat = (p.category || '').toLowerCase();
+    const name = (p.name || '').toLowerCase();
+    return (
+      cat.includes('cake') ||
+      cat.includes('pastr') ||
+      name.includes('cake') ||
+      name.includes('pastry') ||
+      name.includes('کیک') ||
+      name.includes('پیسٹری')
+    );
+  };
+
   const [products, setProducts] = useState<Product[]>(() => {
     try {
       if (typeof window !== 'undefined' && window.localStorage) {
         window.localStorage.removeItem('shah_sweets_products_v1');
         window.localStorage.removeItem('shah_sweets_products_v2');
       }
-      const savedV4 = localStorage.getItem(STORAGE_KEYS.PRODUCTS);
-      if (savedV4) {
-        const parsed = JSON.parse(savedV4);
+      const savedV5 = localStorage.getItem(STORAGE_KEYS.PRODUCTS);
+      if (savedV5) {
+        const parsed = JSON.parse(savedV5);
         if (Array.isArray(parsed) && parsed.length > 0) {
           const mapped = parsed
             .filter((p: any) => !isOldProduct(p))
@@ -188,6 +201,34 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         }
       }
 
+      const savedV4 = localStorage.getItem('shah_sweets_products_v4');
+      if (savedV4) {
+        const parsedV4 = JSON.parse(savedV4);
+        localStorage.removeItem('shah_sweets_products_v4');
+        localStorage.removeItem('shah_sweets_products_v3');
+        if (Array.isArray(parsedV4) && parsedV4.length > 0) {
+          const migrated = parsedV4
+            .filter((p: any) => !isOldProduct(p))
+            .map((p: any) => {
+              const delta = isCakeOrPastryProduct(p) ? -100 : 100;
+              return {
+                ...p,
+                price: Math.max(0, (Number(p.price) || 0) + delta),
+                image: normalizeAssetUrl(p.image),
+                variants: Array.isArray(p.variants)
+                  ? p.variants.map((v: any) => ({
+                      ...v,
+                      price: Math.max(0, (Number(v.price) || 0) + delta),
+                    }))
+                  : [],
+                hasVariants: Boolean(p.hasVariants),
+                availability: p.availability || 'in_stock',
+              };
+            });
+          return mergeProductsWithDefaults(migrated, INITIAL_PRODUCTS);
+        }
+      }
+
       const savedV3 = localStorage.getItem('shah_sweets_products_v3');
       if (savedV3) {
         const parsedV3 = JSON.parse(savedV3);
@@ -195,19 +236,22 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         if (Array.isArray(parsedV3) && parsedV3.length > 0) {
           const migrated = parsedV3
             .filter((p: any) => !isOldProduct(p))
-            .map((p: any) => ({
-              ...p,
-              price: (Number(p.price) || 0) + 100,
-              image: normalizeAssetUrl(p.image),
-              variants: Array.isArray(p.variants)
-                ? p.variants.map((v: any) => ({
-                    ...v,
-                    price: (Number(v.price) || 0) + 100,
-                  }))
-                : [],
-              hasVariants: Boolean(p.hasVariants),
-              availability: p.availability || 'in_stock',
-            }));
+            .map((p: any) => {
+              const delta = isCakeOrPastryProduct(p) ? 0 : 200;
+              return {
+                ...p,
+                price: Math.max(0, (Number(p.price) || 0) + delta),
+                image: normalizeAssetUrl(p.image),
+                variants: Array.isArray(p.variants)
+                  ? p.variants.map((v: any) => ({
+                      ...v,
+                      price: Math.max(0, (Number(v.price) || 0) + delta),
+                    }))
+                  : [],
+                hasVariants: Boolean(p.hasVariants),
+                availability: p.availability || 'in_stock',
+              };
+            });
           return mergeProductsWithDefaults(migrated, INITIAL_PRODUCTS);
         }
       }

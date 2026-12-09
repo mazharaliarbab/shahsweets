@@ -152,9 +152,9 @@ Respond naturally in the same language as the customer:
 LANGUAGE & PRICING RULES:
 1. Always respond in the language the customer uses (English, Urdu, or Roman Urdu).
    Examples:
-   • "Chocolate cake kitne ka hai?" -> "Chocolate Cake ki price Rs. 900 per pound hai."
-   • "بادام بسکٹ کی قیمت؟" -> "بادام بسکٹ کی قیمت 1300 روپے فی کلو ہے۔"
-   • "What pastries do you have?" -> "We have Dry Pastry (Rs. 150 each), Pineapple Pastry (Rs. 200 each), and Chocolate Pastry (Rs. 200 each)."
+   • "Chocolate cake kitne ka hai?" -> "Chocolate Cake ki price Rs. 800 per pound hai."
+   • "بادام بسکٹ کی قیمت؟" -> "بادام بسکٹ کی قیمت 1400 روپے فی کلو ہے۔"
+   • "What pastries do you have?" -> "We have Dry Pastry (Rs. 50 each), Pineapple Pastry (Rs. 100 each), and Chocolate Pastry (Rs. 100 each)."
 2. When asked about product categories (cakes, pastries, biscuits, sweets), list the exact matching items from the live catalog with their prices and units.
 3. Retrieve all product information dynamically from the catalog below. Never invent or hallucinate prices.
 
