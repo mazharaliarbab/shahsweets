@@ -1,10 +1,12 @@
 import express from 'express';
 import { createServer as createViteServer } from 'vite';
 import dotenv from 'dotenv';
+import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI } from '@google/genai';
 import { RAW_CATALOG_PRODUCTS as INITIAL_PRODUCTS, STORE_SETTINGS as INITIAL_SETTINGS } from './src/data/catalogData';
+import { ROUTE_SEO_MAP } from './src/seo/seoConfig';
 
 dotenv.config();
 
@@ -150,9 +152,9 @@ Respond naturally in the same language as the customer:
 LANGUAGE & PRICING RULES:
 1. Always respond in the language the customer uses (English, Urdu, or Roman Urdu).
    Examples:
-   • "Chocolate cake kitne ka hai?" -> "Chocolate Cake ki price Rs. 800 per pound hai."
-   • "بادام بسکٹ کی قیمت؟" -> "بادام بسکٹ کی قیمت 1200 روپے فی کلو ہے۔"
-   • "What pastries do you have?" -> "We have Dry Pastry (Rs. 50 each), Pineapple Pastry (Rs. 100 each), and Chocolate Pastry (Rs. 100 each)."
+   • "Chocolate cake kitne ka hai?" -> "Chocolate Cake ki price Rs. 900 per pound hai."
+   • "بادام بسکٹ کی قیمت؟" -> "بادام بسکٹ کی قیمت 1300 روپے فی کلو ہے۔"
+   • "What pastries do you have?" -> "We have Dry Pastry (Rs. 150 each), Pineapple Pastry (Rs. 200 each), and Chocolate Pastry (Rs. 200 each)."
 2. When asked about product categories (cakes, pastries, biscuits, sweets), list the exact matching items from the live catalog with their prices and units.
 3. Retrieve all product information dynamically from the catalog below. Never invent or hallucinate prices.
 
@@ -448,12 +450,50 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', service: 'Shah Sweets and Bakers Server' });
 });
 
+function escapeHtmlAttr(str: string): string {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function getSeoForPath(reqPath: string) {
+  const clean = reqPath.toLowerCase().replace(/\/+$/, '') || '/';
+  if (clean === '/admin') return ROUTE_SEO_MAP.admin;
+  if (clean === '/sweets') return ROUTE_SEO_MAP.sweets;
+  if (clean === '/cakes') return ROUTE_SEO_MAP.cakes;
+  if (clean === '/bakery') return ROUTE_SEO_MAP.bakery;
+  if (clean === '/products') return ROUTE_SEO_MAP.products;
+  if (clean === '/about') return ROUTE_SEO_MAP.about;
+  if (clean === '/location' || clean === '/contact') return ROUTE_SEO_MAP.location;
+  return ROUTE_SEO_MAP.home;
+}
+
 // Setup Vite dev server middlewares or static production files
 async function startServer() {
   if (process.env.NODE_ENV === 'production') {
     app.use(express.static(path.resolve(__dirname, 'dist')));
+    const indexPath = path.resolve(__dirname, 'dist', 'index.html');
     app.get('*', (req, res) => {
-      res.sendFile(path.resolve(__dirname, 'dist', 'index.html'));
+      try {
+        const seo = getSeoForPath(req.path);
+        let html = fs.readFileSync(indexPath, 'utf-8');
+        html = html
+          .replace(/<title>.*?<\/title>/s, `<title>${escapeHtmlAttr(seo.title)}</title>`)
+          .replace(/<meta name="description" content="[^"]*"\s*\/?>/, `<meta name="description" content="${escapeHtmlAttr(seo.description)}" />`)
+          .replace(/<meta name="robots" content="[^"]*"\s*\/?>/, `<meta name="robots" content="${escapeHtmlAttr(seo.robots)}" />`)
+          .replace(/<link rel="canonical" href="[^"]*"\s*\/?>/, `<link rel="canonical" href="${escapeHtmlAttr(seo.canonical)}" />`)
+          .replace(/<meta name="keywords" content="[^"]*"\s*\/?>/, `<meta name="keywords" content="${escapeHtmlAttr(seo.keywords)}" />`)
+          .replace(/<meta property="og:url" content="[^"]*"\s*\/?>/, `<meta property="og:url" content="${escapeHtmlAttr(seo.canonical)}" />`)
+          .replace(/<meta property="og:title" content="[^"]*"\s*\/?>/, `<meta property="og:title" content="${escapeHtmlAttr(seo.title)}" />`)
+          .replace(/<meta property="og:description" content="[^"]*"\s*\/?>/, `<meta property="og:description" content="${escapeHtmlAttr(seo.description)}" />`)
+          .replace(/<meta name="twitter:title" content="[^"]*"\s*\/?>/, `<meta name="twitter:title" content="${escapeHtmlAttr(seo.title)}" />`)
+          .replace(/<meta name="twitter:description" content="[^"]*"\s*\/?>/, `<meta name="twitter:description" content="${escapeHtmlAttr(seo.description)}" />`);
+        res.type('text/html').send(html);
+      } catch {
+        res.sendFile(indexPath);
+      }
     });
   } else {
     app.use(express.static(path.resolve(__dirname, 'public')));

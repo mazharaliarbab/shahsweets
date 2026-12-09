@@ -60,7 +60,7 @@ export const AboutSection: React.FC = () => {
             </div>
 
             <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold font-serif-brand text-[#fdfaf4] leading-tight">
-              A Legacy of Freshness &amp; Sweet Traditions
+              Fresh Mithai &amp; Bakery Traditions in Shabqadar
             </h2>
 
             <p className="text-base text-[#f8f1e3]/85 leading-relaxed">

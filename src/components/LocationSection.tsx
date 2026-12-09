@@ -22,7 +22,7 @@ export const LocationSection: React.FC = () => {
             </div>
 
             <h2 className="text-3xl sm:text-4xl font-bold font-serif-brand text-[#fdfaf4]">
-              Location &amp; Live Directions
+              Visit Shah Sweets &amp; Bakers — Peshawar Road Shabqadar
             </h2>
 
             <p className="text-sm sm:text-base text-[#f8f1e3]/80 leading-relaxed">

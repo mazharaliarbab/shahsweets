@@ -91,7 +91,7 @@ export const ProductDetailModal: React.FC = () => {
           <div className="relative aspect-video sm:aspect-square md:aspect-auto md:h-full bg-[#120407] min-h-[260px] sm:min-h-[320px] overflow-hidden flex items-center justify-center">
             <img
               src={product.image || BRAND_ASSETS.categoryMithai}
-              alt={product.name}
+              alt={`${product.name} — ${product.category} at Shah Sweets and Bakers Shabqadar`}
               onError={(e) => {
                 e.currentTarget.onerror = null;
                 e.currentTarget.src = BRAND_ASSETS.categoryMithai;

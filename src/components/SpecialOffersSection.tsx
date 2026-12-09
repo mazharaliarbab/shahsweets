@@ -21,7 +21,7 @@ export const SpecialOffersSection: React.FC = () => {
               <span>Current Bakery Specials</span>
             </div>
             <h2 className="text-2xl sm:text-3xl font-bold font-serif-brand text-[#fdfaf4]">
-              Exclusive Seasonal &amp; Family Offers
+              Special Mithai &amp; Bakery Offers in Shabqadar
             </h2>
           </div>
           <div className="text-xs text-[#f8f1e3]/70">

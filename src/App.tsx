@@ -14,6 +14,7 @@ import { WhatsAppFloatingButton } from './components/WhatsAppFloatingButton';
 import { AiSupportModal } from './components/AiSupport/AiSupportModal';
 import { AdminLogin } from './components/Admin/AdminLogin';
 import { AdminDashboard } from './components/Admin/AdminDashboard';
+import { SeoHead } from './components/SeoHead';
 
 const MainLayout: React.FC = () => {
   const { activeNav, isAdmin } = useStore();
@@ -71,6 +72,7 @@ const MainLayout: React.FC = () => {
 export default function App() {
   return (
     <StoreProvider>
+      <SeoHead />
       <MainLayout />
     </StoreProvider>
   );

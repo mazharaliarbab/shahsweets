@@ -16,7 +16,7 @@ export const ReviewsSection: React.FC = () => {
               <span>Verified Public Business Rating</span>
             </div>
             <h2 className="text-2xl sm:text-3xl font-bold font-serif-brand text-[#fdfaf4]">
-              Customer Satisfaction on Google
+              Google Reviews for Shah Sweets and Bakers
             </h2>
             <p className="text-xs sm:text-sm text-[#f8f1e3]/70 max-w-xl mx-auto">
               Based on official, verified public reviews left by visitors and patrons in Shabqadar.

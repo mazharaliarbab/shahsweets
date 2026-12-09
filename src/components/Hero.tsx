@@ -39,7 +39,9 @@ export const Hero: React.FC = () => {
               transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
               className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-[#fdfaf4] leading-[1.15]"
             >
-              <span className="sr-only">Shah Sweets and Bakers - </span>
+              <span className="block text-xs sm:text-sm font-crest uppercase tracking-[0.22em] text-[#c99846] mb-2">
+                Shah Sweets &amp; Bakers — Peshawar Road Shabqadar
+              </span>
               <span className="block font-serif-brand italic font-normal text-[#e8c86a]">
                 Taste the Tradition,
               </span>
@@ -55,7 +57,7 @@ export const Hero: React.FC = () => {
               transition={{ duration: 0.8, delay: 0.25, ease: [0.22, 1, 0.36, 1] }}
               className="text-base sm:text-lg text-[#f8f1e3]/80 leading-relaxed max-w-2xl mx-auto lg:mx-0"
             >
-              Welcome to <span className="text-[#e8c86a] font-semibold">Shah Sweets and Bakers</span>, Shabqadar’s premier destination for exquisite traditional Pakistani mithai, fresh daily bakery delicacies, and handcrafted celebration cakes. Made with pure ingredients and time-honored recipes.
+              Welcome to <span className="text-[#e8c86a] font-semibold">Shah Sweets and Bakers</span> on <span className="text-[#f8f1e3] font-medium">Peshawar Road, Shabqadar</span> — your trusted local destination for fresh traditional Pakistani mithai, handcrafted birthday and celebration cakes, creamy pastries, and crispy oven-baked bakery biscuits made daily with pure khoya and desi ghee.
             </motion.p>
 
             {/* Action Buttons */}

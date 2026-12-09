@@ -3,7 +3,7 @@ import { Product, Category, SpecialOffer, BusinessSettings } from '../types';
 import { INITIAL_PRODUCTS, INITIAL_CATEGORIES, INITIAL_OFFERS, INITIAL_SETTINGS, BRAND_ASSETS } from '../data/initialData';
 
 const STORAGE_KEYS = {
-  PRODUCTS: 'shah_sweets_products_v3',
+  PRODUCTS: 'shah_sweets_products_v4',
   CATEGORIES: 'shah_sweets_categories_v1',
   OFFERS: 'shah_sweets_offers_v1',
   SETTINGS: 'shah_sweets_settings_v1',
@@ -170,9 +170,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         window.localStorage.removeItem('shah_sweets_products_v1');
         window.localStorage.removeItem('shah_sweets_products_v2');
       }
-      const saved = localStorage.getItem(STORAGE_KEYS.PRODUCTS);
-      if (saved) {
-        const parsed = JSON.parse(saved);
+      const savedV4 = localStorage.getItem(STORAGE_KEYS.PRODUCTS);
+      if (savedV4) {
+        const parsed = JSON.parse(savedV4);
         if (Array.isArray(parsed) && parsed.length > 0) {
           const mapped = parsed
             .filter((p: any) => !isOldProduct(p))
@@ -187,6 +187,31 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           return mergeProductsWithDefaults(mapped, INITIAL_PRODUCTS);
         }
       }
+
+      const savedV3 = localStorage.getItem('shah_sweets_products_v3');
+      if (savedV3) {
+        const parsedV3 = JSON.parse(savedV3);
+        localStorage.removeItem('shah_sweets_products_v3');
+        if (Array.isArray(parsedV3) && parsedV3.length > 0) {
+          const migrated = parsedV3
+            .filter((p: any) => !isOldProduct(p))
+            .map((p: any) => ({
+              ...p,
+              price: (Number(p.price) || 0) + 100,
+              image: normalizeAssetUrl(p.image),
+              variants: Array.isArray(p.variants)
+                ? p.variants.map((v: any) => ({
+                    ...v,
+                    price: (Number(v.price) || 0) + 100,
+                  }))
+                : [],
+              hasVariants: Boolean(p.hasVariants),
+              availability: p.availability || 'in_stock',
+            }));
+          return mergeProductsWithDefaults(migrated, INITIAL_PRODUCTS);
+        }
+      }
+
       return INITIAL_PRODUCTS;
     } catch {
       return INITIAL_PRODUCTS;
@@ -252,12 +277,50 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   });
 
-  const [activeNav, setActiveNavState] = useState<string>('home');
-  const [selectedCategory, setSelectedCategoryState] = useState<string>('all');
+  const getPathForRoute = (nav: string, cat?: string): string => {
+    if (nav === 'admin') return '/admin';
+    if (nav === 'about') return '/about';
+    if (nav === 'locations' || nav === 'location' || nav === 'contact') return '/location';
+    const catLower = (cat || '').trim().toLowerCase();
+    if (nav === 'sweets' || catLower.includes('mithai')) return '/sweets';
+    if (nav === 'cakes' || catLower.includes('cake') || catLower.includes('pastr')) return '/cakes';
+    if (nav === 'bakery' || catLower.includes('bakery') || catLower.includes('savor')) return '/bakery';
+    if (nav === 'products' || nav === 'chocolates') return '/products';
+    return '/';
+  };
+
+  const getInitialRouteState = (): { nav: string; category: string; scrollTarget?: string } => {
+    if (typeof window === 'undefined') return { nav: 'home', category: 'all' };
+    const pathname = window.location.pathname.toLowerCase().replace(/\/+$/, '') || '/';
+    if (pathname === '/admin') return { nav: 'admin', category: 'all' };
+    if (pathname === '/sweets') return { nav: 'sweets', category: 'Traditional Mithai', scrollTarget: 'products' };
+    if (pathname === '/cakes') return { nav: 'cakes', category: 'Cakes & Pastries', scrollTarget: 'products' };
+    if (pathname === '/bakery') return { nav: 'bakery', category: 'Fresh Bakery & Savories', scrollTarget: 'products' };
+    if (pathname === '/products') return { nav: 'products', category: 'all', scrollTarget: 'products' };
+    if (pathname === '/about') return { nav: 'about', category: 'all', scrollTarget: 'about' };
+    if (pathname === '/location' || pathname === '/contact') return { nav: 'locations', category: 'all', scrollTarget: 'location' };
+    return { nav: 'home', category: 'all' };
+  };
+
+  const initialRoute = React.useMemo(() => getInitialRouteState(), []);
+
+  const [activeNav, setActiveNavState] = useState<string>(initialRoute.nav);
+  const [selectedCategory, setSelectedCategoryState] = useState<string>(initialRoute.category);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedProductModal, setSelectedProductModalState] = useState<Product | null>(null);
   const [isWhatsAppNoticeOpen, setIsWhatsAppNoticeOpen] = useState<boolean>(false);
   const [pendingOrderSummary, setPendingOrderSummary] = useState<{ text: string; productTitle: string } | null>(null);
+
+  useEffect(() => {
+    if (initialRoute.scrollTarget && typeof window !== 'undefined') {
+      setTimeout(() => {
+        const el = document.getElementById(initialRoute.scrollTarget!);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }, 150);
+    }
+  }, []);
 
   interface NavSnapshot {
     nav: string;
@@ -280,7 +343,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         },
       ]);
       try {
-        window.history.pushState({ nav, category: selectedCategory }, '', nav === 'home' ? '/' : `#${nav}`);
+        const nextPath = getPathForRoute(nav, nav === 'home' ? 'all' : selectedCategory);
+        window.history.pushState({ nav, category: selectedCategory }, '', nextPath);
       } catch (e) {
         // ignore
       }
@@ -299,6 +363,12 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           scrollY: typeof window !== 'undefined' ? window.scrollY : 0,
         },
       ]);
+      try {
+        const nextPath = getPathForRoute(cat === 'all' ? 'products' : '', cat);
+        window.history.pushState({ nav: activeNav, category: cat }, '', nextPath);
+      } catch (e) {
+        // ignore
+      }
     }
     setSelectedCategoryState(cat);
   };

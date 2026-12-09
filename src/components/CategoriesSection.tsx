@@ -32,10 +32,10 @@ export const CategoriesSection: React.FC = () => {
             <span>Artisanal Collections</span>
           </div>
           <h2 className="text-3xl sm:text-4xl font-bold font-serif-brand text-[#fdfaf4]">
-            Explore by Category
+            Explore Sweets, Cakes &amp; Bakery Categories
           </h2>
           <p className="text-sm sm:text-base text-[#f8f1e3]/75">
-            From centuries-old traditional Pakistani mithai recipes to fresh oven-baked teatime specialties.
+            From centuries-old traditional Pakistani mithai recipes to fresh celebration cakes, pastries, and oven-baked bakery biscuits in Shabqadar.
           </p>
         </div>
 
@@ -63,7 +63,7 @@ export const CategoriesSection: React.FC = () => {
                 <div className="relative h-64 overflow-hidden">
                   <img
                     src={cat.image}
-                    alt={cat.name}
+                    alt={`${cat.name} at Shah Sweets and Bakers Shabqadar`}
                     className="w-full h-full object-cover group-hover:scale-108 transition-transform duration-700 ease-out"
                     referrerPolicy="no-referrer"
                   />

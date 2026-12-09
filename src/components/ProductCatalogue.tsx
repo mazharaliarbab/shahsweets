@@ -55,10 +55,10 @@ export const ProductCatalogue: React.FC = () => {
             <span>Complete Catalogue</span>
           </div>
           <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold font-serif-brand text-[#fdfaf4]">
-            Our Traditional Sweets &amp; Bakery
+            Our Traditional Mithai, Cakes &amp; Bakery Menu
           </h2>
           <p className="text-sm sm:text-base text-[#f8f1e3]/75">
-            Every delicacy is prepared with fresh khoya, desi ghee, and pure ingredients in Shabqadar. Select weight variants for instant live PKR prices.
+            Prepared fresh daily in Shabqadar with pure khoya, desi ghee, and fine ingredients. Browse Pakistani sweets, birthday cakes, pastries, and dry fruit biscuits with live PKR prices.
           </p>
         </div>
 

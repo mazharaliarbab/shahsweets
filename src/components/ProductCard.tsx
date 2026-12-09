@@ -90,7 +90,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
       <div className="relative w-full h-28 sm:h-48 md:h-52 overflow-hidden bg-[#120407] border-b border-[#c99846]/20 shrink-0">
         <img
           src={product.image || getCategoryFallback()}
-          alt={english}
+          alt={`${english} — ${product.category} at Shah Sweets and Bakers Shabqadar`}
           onError={(e) => {
             e.currentTarget.onerror = null;
             e.currentTarget.src = getCategoryFallback();
