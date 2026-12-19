@@ -209,14 +209,16 @@ export const Navbar: React.FC = () => {
                 onClick={() => handleItemSelect({ id: 'home', targetSection: 'home' })}
                 className="flex items-center gap-2.5 sm:gap-3.5 text-left group cursor-pointer"
               >
-                {/* Logo */}
-                <div className="relative h-8 sm:h-10 md:h-11 w-auto rounded-md overflow-hidden p-0.5 bg-gradient-to-br from-[#e8c86a] via-[#c99846] to-[#4f1220] shadow-md group-hover:scale-105 transition-transform duration-300 shrink-0">
-                  <img
-                    src={BRAND_ASSETS.logo}
-                    alt="Shah Sweets and Bakers Emblem Logo"
-                    className="h-full w-auto object-contain rounded-[4px]"
-                    referrerPolicy="no-referrer"
-                  />
+                {/* Circular Logo */}
+                <div className="relative w-11 h-11 sm:w-12 sm:h-12 rounded-full overflow-hidden p-0.5 bg-gradient-to-br from-[#e8c86a] via-[#c99846] to-[#4f1220] shadow-md group-hover:scale-105 transition-transform duration-300 shrink-0">
+                  <div className="w-full h-full rounded-full overflow-hidden bg-[#5a0f14] flex items-center justify-center">
+                    <img
+                      src={BRAND_ASSETS.logo}
+                      alt="Shah Sweets and Bakers Emblem Logo"
+                      className="w-[84%] h-[84%] object-contain object-center -translate-y-[2.5%]"
+                      referrerPolicy="no-referrer"
+                    />
+                  </div>
                 </div>
 
                 {/* Restored Brand Name Beside Logo */}

@@ -111,12 +111,14 @@ export const AdminDashboard: React.FC = () => {
       {/* Mobile Top Header */}
       <div className="lg:hidden bg-[#18060b] border-b border-[#c99846]/25 p-4 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <img
-            src={BRAND_ASSETS.logo}
-            alt="Logo"
-            className="h-9 w-auto rounded-md border border-[#c99846] object-contain shrink-0"
-            referrerPolicy="no-referrer"
-          />
+          <div className="w-10 h-10 rounded-full overflow-hidden border border-[#c99846] bg-[#5a0f14] flex items-center justify-center shrink-0">
+            <img
+              src={BRAND_ASSETS.logo}
+              alt="Logo"
+              className="w-[84%] h-[84%] object-contain object-center -translate-y-[2.5%]"
+              referrerPolicy="no-referrer"
+            />
+          </div>
           <div>
             <div className="font-crest font-bold text-sm text-[#fdfaf4]">SHAH SWEETS</div>
             <div className="text-[10px] text-[#c99846]">Admin Portal</div>
@@ -139,13 +141,15 @@ export const AdminDashboard: React.FC = () => {
         <div className="space-y-6">
           {/* Logo & Header */}
           <div className="flex items-center gap-3 pb-5 border-b border-[#c99846]/20">
-            <div className="h-10 w-auto rounded-md overflow-hidden p-0.5 bg-gradient-to-tr from-[#e8c86a] to-[#4f1220] shrink-0">
-              <img
-                src={BRAND_ASSETS.logo}
-                alt="Logo"
-                className="h-full w-auto object-contain rounded-[4px]"
-                referrerPolicy="no-referrer"
-              />
+            <div className="w-12 h-12 rounded-full overflow-hidden p-0.5 bg-gradient-to-tr from-[#e8c86a] to-[#4f1220] shrink-0">
+              <div className="w-full h-full rounded-full overflow-hidden bg-[#5a0f14] flex items-center justify-center">
+                <img
+                  src={BRAND_ASSETS.logo}
+                  alt="Logo"
+                  className="w-[84%] h-[84%] object-contain object-center -translate-y-[2.5%]"
+                  referrerPolicy="no-referrer"
+                />
+              </div>
             </div>
             <div>
               <div className="font-crest font-bold text-sm text-[#fdfaf4]">SHAH SWEETS</div>

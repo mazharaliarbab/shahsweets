@@ -130,11 +130,11 @@ export const Hero: React.FC = () => {
                   {/* Floating Brand Stamp */}
                   <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between bg-[#16060b]/90 border border-[#c99846]/40 rounded-xl p-3 shadow-lg backdrop-blur-sm">
                     <div className="flex items-center gap-3">
-                      <div className="h-9 sm:h-10 w-auto rounded-md overflow-hidden border border-[#c99846] shrink-0 bg-[#140508]">
+                      <div className="w-10 h-10 rounded-full overflow-hidden border border-[#c99846] shrink-0 bg-[#5a0f14] flex items-center justify-center">
                         <img
                           src={BRAND_ASSETS.logo}
                           alt="Brand Logo Stamp"
-                          className="h-full w-auto object-contain"
+                          className="w-[84%] h-[84%] object-contain object-center -translate-y-[2.5%]"
                           referrerPolicy="no-referrer"
                         />
                       </div>
