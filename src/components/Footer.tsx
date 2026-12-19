@@ -28,11 +28,11 @@ export const Footer: React.FC = () => {
           {/* Brand Info & Real Logo */}
           <div className="lg:col-span-5 space-y-4">
             <div className="flex items-center gap-3.5">
-              <div className="w-14 h-14 rounded-full overflow-hidden p-0.5 bg-gradient-to-tr from-[#e8c86a] via-[#c99846] to-[#4f1220] shrink-0">
+              <div className="h-12 sm:h-14 w-auto rounded-md overflow-hidden p-0.5 bg-gradient-to-tr from-[#e8c86a] via-[#c99846] to-[#4f1220] shrink-0">
                 <img
                   src={BRAND_ASSETS.logo}
                   alt="Shah Sweets and Bakers"
-                  className="w-full h-full object-cover rounded-full"
+                  className="h-full w-auto object-contain rounded-[4px]"
                   referrerPolicy="no-referrer"
                 />
               </div>

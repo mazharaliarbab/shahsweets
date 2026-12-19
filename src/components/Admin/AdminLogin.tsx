@@ -40,11 +40,11 @@ export const AdminLogin: React.FC = () => {
         <div className="bg-[#18060b] border border-[#c99846]/40 rounded-3xl p-7 sm:p-9 shadow-2xl space-y-6 relative overflow-hidden">
           {/* Top Brand Emblem */}
           <div className="text-center space-y-3">
-            <div className="w-16 h-16 mx-auto rounded-full overflow-hidden p-0.5 bg-gradient-to-tr from-[#e8c86a] via-[#c99846] to-[#4f1220] shadow-md">
+            <div className="h-16 sm:h-20 w-auto inline-block mx-auto rounded-xl overflow-hidden p-1 bg-gradient-to-tr from-[#e8c86a] via-[#c99846] to-[#4f1220] shadow-md">
               <img
                 src={BRAND_ASSETS.logo}
                 alt="Shah Sweets and Bakers"
-                className="w-full h-full object-cover rounded-full"
+                className="h-full w-auto object-contain rounded-lg"
                 referrerPolicy="no-referrer"
               />
             </div>

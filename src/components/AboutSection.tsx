@@ -26,13 +26,13 @@ export const AboutSection: React.FC = () => {
             className="lg:col-span-5 flex flex-col items-center justify-center text-center"
           >
             <div className="relative group">
-              {/* Outer decorative ring */}
-              <div className="w-56 h-56 sm:w-68 sm:h-68 rounded-full p-2 bg-gradient-to-tr from-[#c99846] via-[#4f1220] to-[#e8c86a] shadow-[0_10px_40px_rgba(201,152,70,0.25)]">
-                <div className="w-full h-full rounded-full overflow-hidden bg-[#140508]">
+              {/* Outer decorative frame */}
+              <div className="w-full max-w-[280px] sm:max-w-[360px] rounded-2xl p-2 bg-gradient-to-tr from-[#c99846] via-[#4f1220] to-[#e8c86a] shadow-[0_10px_40px_rgba(201,152,70,0.25)]">
+                <div className="w-full rounded-xl overflow-hidden bg-[#140508]">
                   <img
                     src={BRAND_ASSETS.logo}
                     alt="Shah Sweets and Bakers Official Seal"
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    className="w-full h-auto object-contain group-hover:scale-105 transition-transform duration-500"
                     referrerPolicy="no-referrer"
                   />
                 </div>

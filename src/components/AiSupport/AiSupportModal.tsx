@@ -212,11 +212,11 @@ export const AiSupportModal: React.FC = () => {
           {/* Header */}
           <div className="px-4 py-3 bg-[#20070e] border-b border-[#c99846]/30 flex items-center justify-between shrink-0">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-full overflow-hidden border border-[#c99846]/50 p-0.5 bg-[#120407] shrink-0">
+              <div className="h-8 w-auto rounded overflow-hidden border border-[#c99846]/50 p-0.5 bg-[#120407] shrink-0">
                 <img
                   src={BRAND_ASSETS.logo}
                   alt="Shah Sweets Logo"
-                  className="w-full h-full object-cover rounded-full"
+                  className="h-full w-auto object-contain rounded-[2px]"
                 />
               </div>
               <div>
