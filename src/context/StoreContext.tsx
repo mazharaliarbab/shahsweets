@@ -3,7 +3,7 @@ import { Product, Category, SpecialOffer, BusinessSettings } from '../types';
 import { INITIAL_PRODUCTS, INITIAL_CATEGORIES, INITIAL_OFFERS, INITIAL_SETTINGS, BRAND_ASSETS } from '../data/initialData';
 
 const STORAGE_KEYS = {
-  PRODUCTS: 'shah_sweets_products_v5',
+  PRODUCTS: 'shah_sweets_products_v6',
   CATEGORIES: 'shah_sweets_categories_v1',
   OFFERS: 'shah_sweets_offers_v1',
   SETTINGS: 'shah_sweets_settings_v1',
@@ -164,28 +164,25 @@ const mergeCategoriesWithDefaults = (existingList: Category[], canonicalList: Ca
 };
 
 export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const isCakeOrPastryProduct = (p: { category?: string; name?: string }): boolean => {
-    const cat = (p.category || '').toLowerCase();
-    const name = (p.name || '').toLowerCase();
-    return (
-      cat.includes('cake') ||
-      cat.includes('pastr') ||
-      name.includes('cake') ||
-      name.includes('pastry') ||
-      name.includes('کیک') ||
-      name.includes('پیسٹری')
-    );
-  };
+  const OFFICIAL_PRICE_LIST_IDS = new Set([
+    'prod-mix-mathai',
+    'prod-rasbhula-rasgulla',
+    'prod-ansa-jalebi',
+    'prod-kua-mathai',
+    'prod-simple-bakery-biscuit',
+    'prod-coconut-biscuit',
+    'prod-sugar-free-mix-biscuit',
+    'prod-fruit-cake',
+    'prod-dry-cake',
+    'prod-pineapple-cake',
+    'prod-chocolate-cake',
+  ]);
 
   const [products, setProducts] = useState<Product[]>(() => {
     try {
-      if (typeof window !== 'undefined' && window.localStorage) {
-        window.localStorage.removeItem('shah_sweets_products_v1');
-        window.localStorage.removeItem('shah_sweets_products_v2');
-      }
-      const savedV5 = localStorage.getItem(STORAGE_KEYS.PRODUCTS);
-      if (savedV5) {
-        const parsed = JSON.parse(savedV5);
+      const savedV6 = localStorage.getItem(STORAGE_KEYS.PRODUCTS);
+      if (savedV6) {
+        const parsed = JSON.parse(savedV6);
         if (Array.isArray(parsed) && parsed.length > 0) {
           const mapped = parsed
             .filter((p: any) => !isOldProduct(p))
@@ -201,58 +198,47 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         }
       }
 
-      const savedV4 = localStorage.getItem('shah_sweets_products_v4');
-      if (savedV4) {
-        const parsedV4 = JSON.parse(savedV4);
-        localStorage.removeItem('shah_sweets_products_v4');
-        localStorage.removeItem('shah_sweets_products_v3');
-        if (Array.isArray(parsedV4) && parsedV4.length > 0) {
-          const migrated = parsedV4
-            .filter((p: any) => !isOldProduct(p))
-            .map((p: any) => {
-              const delta = isCakeOrPastryProduct(p) ? -100 : 100;
-              return {
-                ...p,
-                price: Math.max(0, (Number(p.price) || 0) + delta),
-                image: normalizeAssetUrl(p.image),
-                variants: Array.isArray(p.variants)
-                  ? p.variants.map((v: any) => ({
-                      ...v,
-                      price: Math.max(0, (Number(v.price) || 0) + delta),
-                    }))
-                  : [],
-                hasVariants: Boolean(p.hasVariants),
-                availability: p.availability || 'in_stock',
-              };
-            });
-          return mergeProductsWithDefaults(migrated, INITIAL_PRODUCTS);
-        }
-      }
-
-      const savedV3 = localStorage.getItem('shah_sweets_products_v3');
-      if (savedV3) {
-        const parsedV3 = JSON.parse(savedV3);
-        localStorage.removeItem('shah_sweets_products_v3');
-        if (Array.isArray(parsedV3) && parsedV3.length > 0) {
-          const migrated = parsedV3
-            .filter((p: any) => !isOldProduct(p))
-            .map((p: any) => {
-              const delta = isCakeOrPastryProduct(p) ? 0 : 200;
-              return {
-                ...p,
-                price: Math.max(0, (Number(p.price) || 0) + delta),
-                image: normalizeAssetUrl(p.image),
-                variants: Array.isArray(p.variants)
-                  ? p.variants.map((v: any) => ({
-                      ...v,
-                      price: Math.max(0, (Number(v.price) || 0) + delta),
-                    }))
-                  : [],
-                hasVariants: Boolean(p.hasVariants),
-                availability: p.availability || 'in_stock',
-              };
-            });
-          return mergeProductsWithDefaults(migrated, INITIAL_PRODUCTS);
+      // Migrate any previous cached catalog (v5/v4/v3) into v6:
+      // - Keep all unrelated existing products untouched
+      // - Update ONLY price & unit variants of the 11 products matched by the official price list
+      // - Add all 13 new products via mergeProductsWithDefaults without duplicates
+      const legacyKey = ['shah_sweets_products_v5', 'shah_sweets_products_v4', 'shah_sweets_products_v3'].find((k) =>
+        Boolean(localStorage.getItem(k))
+      );
+      if (legacyKey) {
+        const rawLegacy = localStorage.getItem(legacyKey);
+        ['shah_sweets_products_v1', 'shah_sweets_products_v2', 'shah_sweets_products_v3', 'shah_sweets_products_v4', 'shah_sweets_products_v5'].forEach(
+          (k) => localStorage.removeItem(k)
+        );
+        if (rawLegacy) {
+          const parsedLegacy = JSON.parse(rawLegacy);
+          if (Array.isArray(parsedLegacy) && parsedLegacy.length > 0) {
+            const canonicalById = new Map(INITIAL_PRODUCTS.map((p) => [p.id, p]));
+            const migrated = parsedLegacy
+              .filter((p: any) => !isOldProduct(p))
+              .map((p: any) => {
+                const canonical = canonicalById.get(p.id);
+                if (canonical && OFFICIAL_PRICE_LIST_IDS.has(p.id)) {
+                  return {
+                    ...p,
+                    price: canonical.price,
+                    hasVariants: canonical.hasVariants,
+                    variants: canonical.variants,
+                    image: normalizeAssetUrl(p.image),
+                    availability: p.availability || 'in_stock',
+                  };
+                }
+                return {
+                  ...p,
+                  price: Number(p.price) || 0,
+                  image: normalizeAssetUrl(p.image),
+                  variants: Array.isArray(p.variants) ? p.variants : [],
+                  hasVariants: Boolean(p.hasVariants),
+                  availability: p.availability || 'in_stock',
+                };
+              });
+            return mergeProductsWithDefaults(migrated, INITIAL_PRODUCTS);
+          }
         }
       }
 

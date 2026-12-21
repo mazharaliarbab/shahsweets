@@ -37,7 +37,7 @@ function detectLanguage(text: string): 'urdu' | 'roman' | 'english' {
 
 // Helper: Extract clean English and Urdu names from formatted name "English Name (اردو نام)"
 function parseProductNames(rawName: string): { english: string; urdu: string } {
-  const match = rawName.match(/^(.*?)\s*\((.*?)\)$/);
+  const match = rawName.match(/^(.*)\s*\(([^()]*)\)$/);
   if (match) {
     return {
       english: match[1].trim(),
@@ -381,6 +381,15 @@ app.post('/api/ai/chat', async (req, res) => {
           for (const w of urWords) {
             if (q.includes(w)) score += 5;
           }
+
+          // Match official alias phrases in description (e.g. Soda Biscuit, Rasgulla Jaman, Koya Items)
+          const descLower = (p.description || '').toLowerCase();
+          const cleanedQuery = q
+            .replace(/\b(what|is|the|price|rate|cost|how|much|for|of|per|kg|pound|do|you|have|available|ka|ki|ke|kya|hai|please)\b/g, '')
+            .replace(/[^a-z0-9\s]/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+          if (cleanedQuery.length >= 4 && descLower.includes(cleanedQuery)) score += 12;
 
           return { product: p, score, english, urdu };
         })
