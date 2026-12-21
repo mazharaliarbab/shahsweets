@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { Product, WeightVariant } from '../types';
 import { useStore } from '../context/StoreContext';
 import { BRAND_ASSETS } from '../data/initialData';
-import { MessageCircle, Sparkles, CheckCircle2, XCircle, Clock } from 'lucide-react';
+import { getUnitBadgeLabel } from '../utils/whatsappOrder';
+import { MessageCircle, Sparkles, CheckCircle2, XCircle, Clock, ShoppingBag, Check } from 'lucide-react';
 
 interface ProductCardProps {
   product: Product;
@@ -24,23 +25,31 @@ const parseProductTitle = (fullName: string): { english: string; urdu: string } 
 };
 
 export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
-  const { setSelectedProductModal, createWhatsAppLink } = useStore();
+  const { setSelectedProductModal, addToCart, openOrderConfirmationDirect } = useStore();
 
   // If variants exist, initialize selected variant to first variant
   const [selectedVariant, setSelectedVariant] = useState<WeightVariant | null>(
     product.hasVariants && product.variants.length > 0 ? product.variants[0] : null
   );
+  const [justAdded, setJustAdded] = useState(false);
 
   // Dynamic price based on selected variant or base price
   const currentPrice = selectedVariant ? (Number(selectedVariant.price) || 0) : (Number(product.price) || 0);
+  const unitRateDisplay = getUnitBadgeLabel(product, selectedVariant);
 
-  // WhatsApp order link
-  const linkData = createWhatsAppLink(
-    product,
-    selectedVariant ? selectedVariant.label : undefined,
-    currentPrice,
-    1
-  );
+  const handleAddToCart = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (product.availability === 'out_of_stock') return;
+    addToCart(product, selectedVariant, 1);
+    setJustAdded(true);
+    setTimeout(() => setJustAdded(false), 1200);
+  };
+
+  const handleOrderNow = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (product.availability === 'out_of_stock') return;
+    openOrderConfirmationDirect(product, selectedVariant, 1);
+  };
 
   const { english, urdu } = parseProductTitle(product.name);
 
@@ -199,10 +208,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
 
           {/* Price & Total Display */}
           <div className="flex items-baseline justify-between pt-0.5 sm:pt-1">
-            <span className="text-[9px] sm:text-[10px] uppercase font-bold text-[#c99846]/80 tracking-wider">
-              Price
+            <span className="text-[9px] sm:text-[10px] uppercase font-bold text-[#c99846]/80 tracking-wider truncate">
+              {unitRateDisplay}
             </span>
-            <div className="flex items-baseline gap-1">
+            <div className="flex items-baseline gap-1 shrink-0">
               <span className="text-[10px] sm:text-xs text-[#c99846] font-bold">PKR</span>
               <span className="text-sm sm:text-2xl font-black font-crest text-[#fdfaf4]">
                 {currentPrice.toLocaleString()}
@@ -210,7 +219,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
             </div>
           </div>
 
-          {/* WhatsApp Order Button */}
+          {/* Add to Cart & WhatsApp Order Buttons */}
           <div className="pt-1">
             {product.availability === 'out_of_stock' ? (
               <button
@@ -222,17 +231,36 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
                 <span className="truncate">Out of Stock</span>
               </button>
             ) : (
-              <a
-                href={linkData.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={(e) => e.stopPropagation()}
-                className="w-full py-1.5 sm:py-2.5 px-2 rounded-lg sm:rounded-xl bg-[#25D366] hover:bg-[#20ba59] active:scale-[0.98] text-white font-bold text-[10.5px] sm:text-sm flex items-center justify-center gap-1 sm:gap-2 shadow-md hover:shadow-lg transition-all duration-200 cursor-pointer"
-                title={`Order ${english} on WhatsApp`}
-              >
-                <MessageCircle className="w-3 h-3 sm:w-4 sm:h-4 fill-white text-[#25D366] shrink-0" />
-                <span className="truncate">Order on WhatsApp</span>
-              </a>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={handleAddToCart}
+                  className={`shrink-0 p-1.5 sm:px-3 sm:py-2.5 rounded-lg sm:rounded-xl border font-bold text-xs flex items-center justify-center gap-1 transition-all duration-200 cursor-pointer ${
+                    justAdded
+                      ? 'bg-[#c99846] text-[#140508] border-[#e8c86a]'
+                      : 'bg-[#260810] hover:bg-[#380d16] text-[#e8c86a] border-[#c99846]/40 hover:border-[#c99846]'
+                  }`}
+                  title={justAdded ? 'Added to cart' : `Add ${english} to cart`}
+                  aria-label={justAdded ? 'Added to cart' : `Add ${english} to cart`}
+                >
+                  {justAdded ? (
+                    <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                  ) : (
+                    <ShoppingBag className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                  )}
+                  <span className="hidden sm:inline">{justAdded ? 'Added' : 'Add'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleOrderNow}
+                  className="flex-1 min-w-0 py-1.5 sm:py-2.5 px-2 rounded-lg sm:rounded-xl bg-[#25D366] hover:bg-[#20ba59] active:scale-[0.98] text-white font-bold text-[10px] sm:text-sm flex items-center justify-center gap-1 sm:gap-2 shadow-md hover:shadow-lg transition-all duration-200 cursor-pointer"
+                  title={`Order ${english} on WhatsApp`}
+                >
+                  <MessageCircle className="w-3 h-3 sm:w-4 sm:h-4 fill-white text-[#25D366] shrink-0" />
+                  <span className="truncate">Order on WhatsApp</span>
+                </button>
+              </div>
             )}
           </div>
         </div>

@@ -12,6 +12,7 @@ import {
   SearchX,
   ExternalLink,
   ShieldCheck,
+  ShoppingBag,
 } from 'lucide-react';
 
 interface SubCategoryItem {
@@ -90,6 +91,8 @@ export const Navbar: React.FC = () => {
     settings,
     goBack,
     canGoBack,
+    cartItemCount,
+    setIsCartOpen,
   } = useStore();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -314,6 +317,22 @@ export const Navbar: React.FC = () => {
                 aria-label="Open Product Search"
               >
                 <Search className="w-4 h-4 sm:w-5 sm:h-5" />
+              </button>
+
+              {/* Shopping Cart Button (Store Pickup Only) */}
+              <button
+                type="button"
+                onClick={() => setIsCartOpen(true)}
+                className="relative p-2 sm:p-2.5 rounded-full text-[#e8c86a] hover:text-white bg-[#260810] hover:bg-[#380d16] border border-[#c99846]/35 hover:border-[#c99846] transition-all cursor-pointer shadow-md shrink-0"
+                title="View Order Cart (Store Pickup Only)"
+                aria-label={`Open order cart (${cartItemCount} items)`}
+              >
+                <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5" />
+                {cartItemCount > 0 && (
+                  <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#c99846] text-[#140508] text-[10px] font-black flex items-center justify-center shadow ring-1 ring-[#16060a]">
+                    {cartItemCount > 99 ? '99+' : cartItemCount}
+                  </span>
+                )}
               </button>
 
               {/* Quick Order Contact Button */}

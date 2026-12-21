@@ -10,6 +10,8 @@ import { ReviewsSection } from './components/ReviewsSection';
 import { LocationSection } from './components/LocationSection';
 import { Footer } from './components/Footer';
 import { ProductDetailModal } from './components/ProductDetailModal';
+import { CartDrawer } from './components/CartDrawer';
+import { OrderConfirmationModal } from './components/OrderConfirmationModal';
 import { WhatsAppFloatingButton } from './components/WhatsAppFloatingButton';
 import { AiSupportModal } from './components/AiSupport/AiSupportModal';
 import { AdminLogin } from './components/Admin/AdminLogin';
@@ -59,6 +61,12 @@ const MainLayout: React.FC = () => {
 
       {/* Product Detail Modal */}
       <ProductDetailModal />
+
+      {/* Store Pickup Shopping Cart Drawer */}
+      <CartDrawer />
+
+      {/* Order Confirmation Popup */}
+      <OrderConfirmationModal />
 
       {/* Floating AI Customer Support Agent */}
       <AiSupportModal />

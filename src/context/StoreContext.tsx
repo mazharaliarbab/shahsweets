@@ -1,6 +1,12 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { Product, Category, SpecialOffer, BusinessSettings } from '../types';
+import { Product, Category, SpecialOffer, BusinessSettings, CartItem, PendingOrder, ResolvedOrderItem, WeightVariant } from '../types';
 import { INITIAL_PRODUCTS, INITIAL_CATEGORIES, INITIAL_OFFERS, INITIAL_SETTINGS, BRAND_ASSETS } from '../data/initialData';
+import {
+  buildOrderFingerprint,
+  normalizeWhatsAppDigits,
+  resolveCartItems,
+  resolveOrderItemFromProduct,
+} from '../utils/whatsappOrder';
 
 const STORAGE_KEYS = {
   PRODUCTS: 'shah_sweets_products_v6',
@@ -8,6 +14,8 @@ const STORAGE_KEYS = {
   OFFERS: 'shah_sweets_offers_v1',
   SETTINGS: 'shah_sweets_settings_v1',
   AUTH: 'shah_sweets_admin_auth_v1',
+  CART: 'shah_sweets_cart_v1',
+  CUSTOMER_NAME: 'shah_sweets_customer_name_v1',
 };
 
 const OLD_PRODUCT_IDS = new Set([
@@ -58,6 +66,24 @@ interface StoreContextType {
   setIsWhatsAppNoticeOpen: (open: boolean) => void;
   pendingOrderSummary: { text: string; productTitle: string } | null;
   setPendingOrderSummary: (val: { text: string; productTitle: string } | null) => void;
+
+  // Cart & Store Pickup WhatsApp Ordering
+  cart: CartItem[];
+  resolvedCartItems: ResolvedOrderItem[];
+  cartItemCount: number;
+  cartGrandTotal: number;
+  isCartOpen: boolean;
+  setIsCartOpen: (open: boolean) => void;
+  pendingOrder: PendingOrder | null;
+  customerName: string;
+  setCustomerName: (name: string) => void;
+  addToCart: (product: Product, variant: WeightVariant | null, quantity?: number) => void;
+  updateCartItemQuantity: (key: string, quantity: number) => void;
+  removeFromCart: (key: string) => void;
+  clearCart: () => void;
+  openOrderConfirmationFromCart: () => boolean;
+  openOrderConfirmationDirect: (product: Product, variant: WeightVariant | null, quantity?: number) => boolean;
+  closeOrderConfirmation: (returnToCart?: boolean) => void;
 
   // Actions
   addProduct: (product: Omit<Product, 'id' | 'createdAt' | 'updatedAt'>) => void;
@@ -341,6 +367,41 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [isWhatsAppNoticeOpen, setIsWhatsAppNoticeOpen] = useState<boolean>(false);
   const [pendingOrderSummary, setPendingOrderSummary] = useState<{ text: string; productTitle: string } | null>(null);
 
+  // Shopping Cart (persisted in localStorage, prices always resolved live from products)
+  const [cart, setCart] = useState<CartItem[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.CART);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          return parsed
+            .filter((item: any) => item && typeof item.productId === 'string' && Number(item.quantity) >= 1)
+            .map((item: any) => ({
+              key: typeof item.key === 'string' ? item.key : `${item.productId}__${item.variantId || 'base'}`,
+              productId: item.productId,
+              variantId: item.variantId || null,
+              variantLabel: typeof item.variantLabel === 'string' ? item.variantLabel : undefined,
+              quantity: Math.max(1, Math.floor(Number(item.quantity) || 1)),
+            }));
+        }
+      }
+      return [];
+    } catch {
+      return [];
+    }
+  });
+
+  const [customerName, setCustomerName] = useState<string>(() => {
+    try {
+      return localStorage.getItem(STORAGE_KEYS.CUSTOMER_NAME) || '';
+    } catch {
+      return '';
+    }
+  });
+
+  const [isCartOpen, setIsCartOpen] = useState<boolean>(false);
+  const [pendingOrder, setPendingOrder] = useState<PendingOrder | null>(null);
+
   useEffect(() => {
     if (initialRoute.scrollTarget && typeof window !== 'undefined') {
       setTimeout(() => {
@@ -544,6 +605,132 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   }, [settings]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.CART, JSON.stringify(cart));
+    } catch (e) {
+      console.error('Failed to save cart', e);
+    }
+  }, [cart]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.CUSTOMER_NAME, customerName);
+    } catch (e) {
+      console.error('Failed to save customer name', e);
+    }
+  }, [customerName]);
+
+  // Derived live cart values (always calculated from current products catalog)
+  const resolvedCartItems = React.useMemo(() => resolveCartItems(cart, products), [cart, products]);
+  const cartItemCount = React.useMemo(
+    () => resolvedCartItems.reduce((sum, item) => sum + item.selectedQuantity, 0),
+    [resolvedCartItems]
+  );
+  const cartGrandTotal = React.useMemo(
+    () => resolvedCartItems.reduce((sum, item) => sum + item.subtotal, 0),
+    [resolvedCartItems]
+  );
+
+  // Cart & Order Confirmation Actions
+  const addToCart = (product: Product, variant: WeightVariant | null, quantity: number = 1) => {
+    if (!product || product.availability === 'out_of_stock') return;
+    const safeQty = Math.max(1, Math.floor(Number(quantity) || 1));
+    const effectiveVariant =
+      variant ||
+      (product.hasVariants && Array.isArray(product.variants) && product.variants.length > 0
+        ? product.variants[0]
+        : null);
+    const key = `${product.id}__${effectiveVariant ? effectiveVariant.id : 'base'}`;
+
+    setCart((prev) => {
+      const idx = prev.findIndex((i) => i.key === key);
+      if (idx !== -1) {
+        const updated = [...prev];
+        updated[idx] = {
+          ...updated[idx],
+          quantity: updated[idx].quantity + safeQty,
+        };
+        return updated;
+      }
+      return [
+        ...prev,
+        {
+          key,
+          productId: product.id,
+          variantId: effectiveVariant ? effectiveVariant.id : null,
+          variantLabel: effectiveVariant?.label,
+          quantity: safeQty,
+        },
+      ];
+    });
+  };
+
+  const updateCartItemQuantity = (key: string, quantity: number) => {
+    const safeQty = Math.floor(Number(quantity) || 0);
+    if (safeQty <= 0) {
+      setCart((prev) => prev.filter((item) => item.key !== key));
+      return;
+    }
+    setCart((prev) =>
+      prev.map((item) => (item.key === key ? { ...item, quantity: Math.min(99, safeQty) } : item))
+    );
+  };
+
+  const removeFromCart = (key: string) => {
+    setCart((prev) => prev.filter((item) => item.key !== key));
+  };
+
+  const clearCart = () => {
+    setCart([]);
+  };
+
+  const openOrderConfirmationFromCart = (): boolean => {
+    if (resolvedCartItems.length === 0 || cartGrandTotal <= 0) {
+      return false;
+    }
+    setPendingOrder({
+      source: 'cart',
+      items: resolvedCartItems,
+      grandTotal: cartGrandTotal,
+      fingerprint: buildOrderFingerprint(resolvedCartItems, customerName),
+    });
+    setIsCartOpen(false);
+    return true;
+  };
+
+  const openOrderConfirmationDirect = (
+    product: Product,
+    variant: WeightVariant | null,
+    quantity: number = 1
+  ): boolean => {
+    if (!product || product.availability === 'out_of_stock') return false;
+    const effectiveVariant =
+      variant ||
+      (product.hasVariants && Array.isArray(product.variants) && product.variants.length > 0
+        ? product.variants[0]
+        : null);
+    const resolvedItem = resolveOrderItemFromProduct(product, effectiveVariant, quantity);
+    if (resolvedItem.subtotal <= 0) return false;
+
+    setSelectedProductModalState(null);
+    setPendingOrder({
+      source: 'direct',
+      items: [resolvedItem],
+      grandTotal: resolvedItem.subtotal,
+      fingerprint: buildOrderFingerprint([resolvedItem], customerName),
+    });
+    return true;
+  };
+
+  const closeOrderConfirmation = (returnToCart: boolean = false) => {
+    const shouldReturn = returnToCart && pendingOrder?.source === 'cart';
+    setPendingOrder(null);
+    if (shouldReturn) {
+      setIsCartOpen(true);
+    }
+  };
+
   // Product actions
   const addProduct = (newProd: Omit<Product, 'id' | 'createdAt' | 'updatedAt'>) => {
     const id = `prod-${Date.now()}`;
@@ -660,14 +847,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     customMessage?: string
   ) => {
     // Exact business WhatsApp number with country code, without +, spaces, brackets, or hyphens
-    const rawNumber = settings.whatsAppNumber || '03059898409';
-    let digits = rawNumber.replace(/[^0-9]/g, '');
-    if (digits.startsWith('0092')) {
-      digits = digits.slice(2);
-    } else if (digits.startsWith('0') && digits.length === 11) {
-      digits = '92' + digits.slice(1);
-    }
-    const cleanNumber = (digits && digits.length >= 10) ? digits : '923059898409';
+    const cleanNumber = normalizeWhatsAppDigits(settings.whatsAppNumber);
 
     let rawMessage = customMessage || '';
 
@@ -737,6 +917,22 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         setIsWhatsAppNoticeOpen,
         pendingOrderSummary,
         setPendingOrderSummary,
+        cart,
+        resolvedCartItems,
+        cartItemCount,
+        cartGrandTotal,
+        isCartOpen,
+        setIsCartOpen,
+        pendingOrder,
+        customerName,
+        setCustomerName,
+        addToCart,
+        updateCartItemQuantity,
+        removeFromCart,
+        clearCart,
+        openOrderConfirmationFromCart,
+        openOrderConfirmationDirect,
+        closeOrderConfirmation,
         addProduct,
         updateProduct,
         deleteProduct,

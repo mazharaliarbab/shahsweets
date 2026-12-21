@@ -2,21 +2,23 @@ import React, { useState, useEffect } from 'react';
 import { useStore } from '../context/StoreContext';
 import { WeightVariant } from '../types';
 import { BRAND_ASSETS } from '../data/initialData';
-import { ArrowLeft, MessageCircle, Sparkles, CheckCircle2, XCircle, Clock, Plus, Minus, MapPin } from 'lucide-react';
+import { resolveOrderItemFromProduct } from '../utils/whatsappOrder';
+import { ArrowLeft, MessageCircle, Sparkles, CheckCircle2, XCircle, Clock, Plus, Minus, Store, ShoppingBag, Check } from 'lucide-react';
 
 export const ProductDetailModal: React.FC = () => {
   const {
     selectedProductModal,
     setSelectedProductModal,
-    createWhatsAppLink,
-    setIsWhatsAppNoticeOpen,
-    setPendingOrderSummary,
+    addToCart,
+    setIsCartOpen,
+    openOrderConfirmationDirect,
     goBack,
   } = useStore();
 
   const product = selectedProductModal;
   const [selectedVariant, setSelectedVariant] = useState<WeightVariant | null>(null);
   const [quantity, setQuantity] = useState<number>(1);
+  const [addedToCart, setAddedToCart] = useState<boolean>(false);
 
   // Sync selected variant when product changes
   useEffect(() => {
@@ -26,6 +28,7 @@ export const ProductDetailModal: React.FC = () => {
       setSelectedVariant(null);
     }
     setQuantity(1);
+    setAddedToCart(false);
   }, [product]);
 
   // Handle return back to product catalogue preserving scroll position and filters
@@ -54,15 +57,25 @@ export const ProductDetailModal: React.FC = () => {
 
   if (!product) return null;
 
+  const resolvedPreview = resolveOrderItemFromProduct(product, selectedVariant, quantity);
   const currentPrice = selectedVariant ? selectedVariant.price : product.price;
-  const totalPrice = currentPrice * quantity;
+  const totalPrice = resolvedPreview.subtotal;
 
-  const linkData = createWhatsAppLink(
-    product,
-    selectedVariant ? selectedVariant.label : undefined,
-    currentPrice,
-    quantity
-  );
+  const handleAddToCart = () => {
+    if (product.availability === 'out_of_stock') return;
+    addToCart(product, selectedVariant, quantity);
+    setAddedToCart(true);
+  };
+
+  const handleViewCart = () => {
+    setSelectedProductModal(null);
+    setIsCartOpen(true);
+  };
+
+  const handleOrderOnWhatsApp = () => {
+    if (product.availability === 'out_of_stock') return;
+    openOrderConfirmationDirect(product, selectedVariant, quantity);
+  };
 
   return (
     <div
@@ -215,18 +228,28 @@ export const ProductDetailModal: React.FC = () => {
                 </div>
               </div>
 
-              {/* Total Calculation in PKR */}
-              <div className="flex items-center justify-between bg-[#260810]/70 p-3 rounded-xl border border-[#c99846]/20">
-                <span className="text-xs text-[#f8f1e3]/70">Total Amount:</span>
-                <div className="flex items-baseline gap-1">
-                  <span className="text-xs font-bold text-[#c99846]">PKR</span>
-                  <span className="text-2xl font-black font-crest text-[#fdfaf4]">
-                    {totalPrice.toLocaleString()}
-                  </span>
+              {/* Price & Unit Rate + Total Calculation in PKR */}
+              <div className="bg-[#260810]/70 p-3 rounded-xl border border-[#c99846]/20 space-y-1.5">
+                <div className="flex items-center justify-between text-[11px] text-[#e8c86a]">
+                  <span>Unit Rate ({resolvedPreview.unitLabel}):</span>
+                  <span className="font-bold">{resolvedPreview.priceDisplay}</span>
+                </div>
+                <div className="flex items-center justify-between text-[11px] text-[#f8f1e3]/75">
+                  <span>Selected Quantity:</span>
+                  <span className="font-semibold text-[#fdfaf4]">{resolvedPreview.quantityDisplay}</span>
+                </div>
+                <div className="flex items-center justify-between pt-1.5 border-t border-[#c99846]/15">
+                  <span className="text-xs font-semibold text-[#f8f1e3]/85">Total Amount:</span>
+                  <div className="flex items-baseline gap-1">
+                    <span className="text-xs font-bold text-[#c99846]">PKR</span>
+                    <span className="text-2xl font-black font-crest text-[#fdfaf4]">
+                      {totalPrice.toLocaleString()}
+                    </span>
+                  </div>
                 </div>
               </div>
 
-              {/* WhatsApp Action Button */}
+              {/* Action Buttons: Add to Cart + Order on WhatsApp */}
               {product.availability === 'out_of_stock' ? (
                 <button
                   disabled
@@ -236,20 +259,55 @@ export const ProductDetailModal: React.FC = () => {
                   <span>Out of Stock</span>
                 </button>
               ) : (
-                <a
-                  href={linkData.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-full py-3.5 px-4 rounded-2xl bg-[#25D366] hover:bg-[#20ba59] text-white font-bold text-sm flex items-center justify-center gap-2.5 shadow-xl transition-all cursor-pointer"
-                >
-                  <MessageCircle className="w-5 h-5" />
-                  <span>Order on WhatsApp (Shabqadar)</span>
-                </a>
+                <div className="space-y-2.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <button
+                      type="button"
+                      onClick={handleAddToCart}
+                      className={`w-full py-3 px-4 rounded-xl border font-bold text-sm flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                        addedToCart
+                          ? 'bg-[#c99846] text-[#140508] border-[#e8c86a]'
+                          : 'bg-[#260810] hover:bg-[#3a0d18] text-[#e8c86a] border-[#c99846]/45 hover:border-[#c99846]'
+                      }`}
+                    >
+                      {addedToCart ? (
+                        <>
+                          <Check className="w-4 h-4" />
+                          <span>Added to Cart</span>
+                        </>
+                      ) : (
+                        <>
+                          <ShoppingBag className="w-4 h-4" />
+                          <span>Add to Cart</span>
+                        </>
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleOrderOnWhatsApp}
+                      className="w-full py-3 px-4 rounded-xl bg-[#25D366] hover:bg-[#20ba59] text-white font-bold text-sm flex items-center justify-center gap-2 shadow-xl transition-all cursor-pointer"
+                    >
+                      <MessageCircle className="w-4 h-4 fill-white text-[#25D366]" />
+                      <span>Order on WhatsApp</span>
+                    </button>
+                  </div>
+
+                  {addedToCart && (
+                    <button
+                      type="button"
+                      onClick={handleViewCart}
+                      className="w-full py-2 px-3 rounded-xl bg-[#1f070e] hover:bg-[#2d0a14] border border-[#c99846]/35 text-[#e8c86a] text-xs font-bold transition-all cursor-pointer"
+                    >
+                      View Cart &amp; Checkout →
+                    </button>
+                  )}
+                </div>
               )}
 
-              <div className="text-[11px] text-center text-[#f8f1e3]/60 flex items-center justify-center gap-1">
-                <MapPin className="w-3 h-3 text-[#c99846]" />
-                <span>Direct inquiry with Shah Sweets and Bakers, Shabqadar</span>
+              <div className="text-[11px] text-center text-[#f5df9e]/90 flex items-center justify-center gap-1.5 bg-[#23080e] border border-[#c99846]/25 py-2 px-3 rounded-xl">
+                <Store className="w-3.5 h-3.5 text-[#c99846] shrink-0" />
+                <span>Pickup from Shah Sweets &amp; Bakers Store (Store Pickup Only)</span>
               </div>
             </div>
           </div>

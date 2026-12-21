@@ -60,3 +60,33 @@ export interface BusinessSettings {
   address?: string;
   adminPasswordHash?: string;
 }
+
+export interface CartItem {
+  key: string; // `${productId}__${variantId || 'base'}`
+  productId: string;
+  variantId: string | null;
+  variantLabel?: string;
+  quantity: number;
+}
+
+export interface ResolvedOrderItem {
+  key: string;
+  productId: string;
+  name: string;
+  image: string;
+  unitPrice: number; // price per base unit (e.g. Rs. 800/KG or Rs. 800/Pound)
+  unitLabel: string; // e.g. "KG", "Pound", "Piece", "500 g"
+  priceDisplay: string; // e.g. "Rs. 800/KG"
+  quantityDisplay: string; // e.g. "2 Pounds", "1 KG", "3 x 500 g"
+  subtotal: number;
+  selectedQuantity: number; // raw stepper count
+  variantLabel?: string;
+}
+
+export interface PendingOrder {
+  source: 'cart' | 'direct';
+  items: ResolvedOrderItem[];
+  grandTotal: number;
+  fingerprint: string;
+}
+
